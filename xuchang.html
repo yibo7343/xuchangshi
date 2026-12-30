@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>许昌 · 地理位置蓝图（Kitty 版 · 酒店 C 位）</title>
+<style>
+  :root{
+    --pink:#ff9ec4; --pink-d:#f06a92; --pink-l:#ffd9e8; --pink-bg:#fff2f7;
+    --bow:#e60033; --ink:#5a3b47; --ink-dim:#9a7b88;
+    --blue:#3f7fb5; --orange:#e08a00;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background-color:var(--pink-bg);
+    background-image:
+      radial-gradient(circle at 24px 24px, rgba(255,158,196,.45) 7px, transparent 8px),
+      radial-gradient(circle at 72px 72px, rgba(255,158,196,.28) 5px, transparent 6px),
+      radial-gradient(circle at 24px 72px, rgba(230,0,51,.10) 3px, transparent 4px);
+    background-size:96px 96px;
+    color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+    line-height:1.6; padding:24px 16px 56px;
+  }
+  .sheet{
+    max-width:1220px;margin:0 auto;background:#fff;
+    border:3px solid var(--pink);border-radius:22px;
+    box-shadow:0 10px 30px rgba(240,106,146,.25);
+    padding:22px 22px 0;position:relative;overflow:hidden;
+  }
+  .corner-bow{position:absolute;left:-30px;bottom:-30px;width:230px;opacity:.16;pointer-events:none;}
+
+  header.tb{
+    border:2px dashed var(--pink);border-radius:16px;padding:14px 18px;
+    background:linear-gradient(90deg,#fff,#fff0f6);
+    display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+  }
+  header.tb .kitty-sm{width:64px;flex:0 0 64px;}
+  header h1{margin:0;font-size:27px;color:var(--pink-d);letter-spacing:.04em;}
+  header h1 .sub{display:block;font-size:12.5px;color:var(--ink-dim);letter-spacing:.18em;margin-top:4px;}
+  .meta{margin-left:auto;font-size:12px;color:var(--ink-dim);text-align:right;line-height:1.8;}
+  .meta b{color:var(--ink);}
+
+  .lead{
+    margin:16px 0 18px;padding:12px 16px;border-radius:14px;
+    background:var(--pink-l);border-left:5px solid var(--bow);font-size:14px;
+  }
+  .lead b{color:var(--bow);}
+
+  .block-title{
+    display:flex;align-items:center;gap:10px;margin:24px 0 12px;
+    font-size:13px;letter-spacing:.2em;color:var(--pink-d);font-weight:700;
+  }
+  .block-title::before,.block-title::after{content:"";flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--pink) 0 8px,transparent 8px 14px);}
+  .block-title .no{
+    background:var(--bow);color:#fff;border-radius:50%;width:26px;height:26px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:14px;letter-spacing:0;flex:0 0 26px;
+  }
+
+  /* ===== 地图 ===== */
+  .map{
+    position:relative;height:720px;border-radius:18px;overflow:hidden;
+    border:2px solid var(--pink);
+    background:
+      linear-gradient(rgba(255,158,196,.16) 1px, transparent 1px) 0 0/100% 40px,
+      linear-gradient(90deg, rgba(255,158,196,.16) 1px, transparent 1px) 0 0/40px 100%,
+      linear-gradient(135deg,#fff 0%,#fff6fa 60%,#ffeef5 100%);
+  }
+  .map svg.roads{position:absolute;inset:0;width:100%;height:100%;}
+  .map .compass{
+    position:absolute;right:14px;bottom:14px;width:66px;height:66px;border-radius:50%;
+    background:#fff;border:2px solid var(--pink);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;font-size:10px;color:var(--pink-d);font-weight:700;
+  }
+  .map .compass .ar{font-size:20px;line-height:1;color:var(--bow);}
+  .map .scale-note{position:absolute;left:14px;bottom:12px;font-size:11px;color:var(--ink-dim);
+    background:rgba(255,255,255,.85);padding:2px 8px;border-radius:10px;border:1px solid var(--pink-l);}
+
+  .pin{
+    position:absolute;transform:translate(-50%,-50%);
+    background:#fff;border:2px solid var(--pink);border-radius:12px;
+    padding:5px 10px 5px 8px;font-size:12.5px;box-shadow:0 3px 8px rgba(240,106,146,.22);
+    max-width:175px;white-space:nowrap;
+  }
+  .pin .n{
+    display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--bow);color:#fff;
+    align-items:center;justify-content:center;font-size:11.5px;margin-right:6px;vertical-align:1px;
+  }
+  .pin .t{font-weight:700;color:var(--ink);}
+  .pin .d{display:block;font-size:10.5px;color:var(--ink-dim);white-space:normal;line-height:1.35;margin-top:2px;}
+  .pin.red{border-color:var(--bow);background:#fff3f6;box-shadow:0 4px 12px rgba(230,0,51,.28);}
+  .pin.red .n{background:var(--bow);}
+  .pin.blue{border-color:var(--blue);background:#f3f9ff;}
+  .pin.blue .n{background:var(--blue);}
+  .pin.orange{border-color:var(--orange);background:#fffaf1;}
+  .pin.orange .n{background:var(--orange);}
+  .pin.station{border-color:#7c5cbf;background:#f7f4ff;}
+  .pin.station .n{background:#7c5cbf;}
+
+  /* C 位 */
+  .pin.centre{
+    padding:8px 12px 8px 10px;border-width:3px;
+    animation:pulse 2s infinite;
+  }
+  .pin.centre .t{color:var(--bow);font-size:14px;}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(230,0,51,.35);}
+    70%{box-shadow:0 0 0 14px rgba(230,0,51,0);}
+    100%{box-shadow:0 0 0 0 rgba(230,0,51,0);}
+  }
+  .crown{
+    position:absolute;transform:translate(-50%,-140%);background:var(--bow);color:#fff;
+    font-size:11px;font-weight:700;letter-spacing:.1em;padding:2px 10px;border-radius:10px;white-space:nowrap;
+  }
+  .crown.second{background:#ff5b7f;}
+
+  /* 地图容器：桌面无感，手机横向滑动 */
+  .map-scroll{position:relative;}
+  .map-hint{display:none;}
+
+  /* 片区 */
+  .zones{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  @media(max-width:900px){.zones{grid-template-columns:1fr;}}
+  .zone{border:2px solid var(--pink-l);border-radius:14px;padding:12px 14px;background:#fffafd;}
+  .zone h3{margin:0 0 8px;font-size:14px;color:var(--pink-d);display:flex;align-items:center;gap:8px;}
+  .zone h3 .dot{width:11px;height:11px;border-radius:50%;background:var(--bow);flex:0 0 11px;}
+  .zone h3 .dot.b{background:var(--blue);} .zone h3 .dot.o{background:var(--orange);}
+  .zone ul{margin:0;padding-left:18px;font-size:12.5px;}
+  .zone li{margin:4px 0;}
+  .zone .dist{color:var(--ink-dim);font-size:11.5px;}
+
+  .titleblock-bottom{
+    margin:24px -22px 0;border-top:3px solid var(--pink);
+    display:grid;grid-template-columns:repeat(4,1fr);font-size:11px;background:#fff6fa;
+  }
+  .titleblock-bottom div{padding:10px 14px;border-right:1px dashed var(--pink-l);color:var(--ink-dim);}
+  .titleblock-bottom div:last-child{border-right:none;}
+  .titleblock-bottom b{display:block;color:var(--ink);font-size:12px;margin-bottom:3px;}
+
+  .note{font-size:12px;color:var(--ink-dim);margin:14px 0 0;} .note b{color:var(--ink);}
+
+  /* 情侣标语 */
+  .love{
+    margin:26px 0 6px;padding:18px 16px;text-align:center;
+    background:linear-gradient(90deg,#fff0f6,#ffe3ee,#fff0f6);
+    border:2px dashed var(--pink);border-radius:18px;
+  }
+  .love .line{
+    display:block;font-size:24px;font-weight:800;color:var(--bow);letter-spacing:.06em;line-height:1.5;
+    text-shadow:0 2px 0 #fff;
+  }
+  .love .heart{color:#ff5b7f;font-size:22px;margin:0 6px;vertical-align:-2px;}
+  .love .sub{display:block;margin-top:8px;font-size:13px;color:var(--pink-d);letter-spacing:.2em;font-weight:700;}
+
+  @media print{ body{background:#fff;} .sheet{box-shadow:none;} .corner-bow{display:none;} .pin.centre{animation:none;} }
+
+  /* ===== 手机适配 ===== */
+  @media (max-width:640px){
+    body{padding:10px 8px 30px;-webkit-text-size-adjust:100%;}
+    .sheet{padding:12px 12px 0;border-radius:16px;border-width:2px;box-shadow:0 6px 18px rgba(240,106,146,.22);}
+    .corner-bow{width:130px;opacity:.12;}
+    header.tb{padding:10px 12px;gap:10px;border-radius:14px;}
+    header.tb .kitty-sm{width:44px;flex:0 0 44px;}
+    header h1{font-size:19px;}
+    header h1 .sub{font-size:10px;letter-spacing:.1em;margin-top:2px;}
+    .meta{margin-left:0;text-align:left;font-size:10.5px;line-height:1.6;width:100%;}
+    .lead{font-size:12.5px;padding:10px 12px;border-radius:12px;}
+    .block-title{font-size:11.5px;margin:18px 0 10px;letter-spacing:.14em;}
+    .block-title .no{width:22px;height:22px;font-size:12px;flex:0 0 22px;}
+
+    /* 地图：手机横向滑动看全图，保持桌面布局不挤压 */
+    .map-scroll{
+      overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;
+      box-shadow:inset -18px 0 18px -18px rgba(240,106,146,.9);
+    }
+    .map{width:860px;max-width:none;height:620px;aspect-ratio:auto;border-radius:14px;}
+    .map-hint{display:block;text-align:center;font-size:11px;color:var(--pink-d);margin:8px 0 0;letter-spacing:.12em;font-weight:700;}
+    .pin{font-size:12.5px;padding:5px 10px 5px 8px;max-width:175px;white-space:nowrap;line-height:1.4;
+         box-shadow:0 3px 8px rgba(240,106,146,.22);}
+    .pin .n{width:20px;height:20px;font-size:11.5px;margin-right:6px;}
+    .pin .t{font-size:12.5px;}
+    .pin .d{display:block;font-size:10.5px;white-space:normal;}
+    .pin.centre{padding:8px 12px 8px 10px;max-width:none;}
+    .pin.centre .t{font-size:14px;}
+    .crown{font-size:11px;padding:2px 10px;}
+    .map .compass{width:66px;height:66px;font-size:10px;right:14px;bottom:14px;}
+    .map .compass .ar{font-size:20px;}
+    .map .scale-note{font-size:11px;left:14px;bottom:12px;}
+
+    /* 片区单列 */
+    .zones{grid-template-columns:1fr;}
+    .zone{padding:10px 12px;}
+    .zone h3{font-size:13px;}
+    .zone ul{font-size:12px;}
+
+    /* 标语 */
+    .love{margin:18px 0 4px;padding:14px 10px;border-radius:14px;}
+    .love .line{font-size:17px;letter-spacing:.03em;}
+    .love .heart{font-size:16px;}
+    .love .sub{font-size:11px;margin-top:6px;letter-spacing:.16em;}
+
+    .note{font-size:11px;}
+  }
+
+  /* 超小屏再收一档（不动地图，地图靠横滑） */
+  @media (max-width:380px){
+    header h1{font-size:17px;}
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <svg class="corner-bow" viewBox="0 0 120 100" aria-hidden="true">
+    <path d="M22 30 L30 4 L50 22 Z" fill="#fff" stroke="#e60033" stroke-width="3"/>
+    <path d="M98 30 L90 4 L70 22 Z" fill="#fff" stroke="#e60033" stroke-width="3"/>
+    <ellipse cx="60" cy="55" rx="46" ry="38" fill="#fff" stroke="#e60033" stroke-width="3"/>
+    <circle cx="44" cy="50" r="4.5" fill="#e60033"/><circle cx="76" cy="50" r="4.5" fill="#e60033"/>
+    <ellipse cx="60" cy="62" rx="6" ry="4.5" fill="#ffd166" stroke="#e60033" stroke-width="2"/>
+    <path d="M20 55 L2 50 M20 62 L2 64 M100 55 L118 50 M100 62 L118 64" stroke="#e60033" stroke-width="2" fill="none"/>
+  </svg>
+
+  <header class="tb">
+    <svg class="kitty-sm" viewBox="0 0 120 100" aria-hidden="true">
+      <path d="M22 30 L30 4 L50 22 Z" fill="#fff" stroke="#e60033" stroke-width="3"/>
+      <path d="M98 30 L90 4 L70 22 Z" fill="#fff" stroke="#e60033" stroke-width="3"/>
+      <ellipse cx="60" cy="55" rx="46" ry="38" fill="#fff" stroke="#e60033" stroke-width="3"/>
+      <circle cx="44" cy="50" r="4.5" fill="#e60033"/><circle cx="76" cy="50" r="4.5" fill="#e60033"/>
+      <ellipse cx="60" cy="62" rx="6" ry="4.5" fill="#ffd166" stroke="#e60033" stroke-width="2"/>
+      <path d="M20 55 L2 50 M20 62 L2 64 M100 55 L118 50 M100 62 L118 64" stroke="#e60033" stroke-width="2" fill="none"/>
+    </svg>
+    <h1>许昌 · 地理位置蓝图
+      <span class="sub">XUCHANG · LOCATION MAP / Kitty Edition · 酒店 C 位</span>
+    </h1>
+    <div class="meta">
+      <div><b>C 位</b>　艺龙瑞云酒店（天使城店）</div>
+      <div><b>第二焦点</b>　胖东来天使城店</div>
+      <div><b>点位</b>　17 个（红 2 / 蓝 5 / 橙 7 / 车站 2 / 码头 1）</div>
+      <div><b>版本</b>　V2.0 · 2026-12-30　|　<b>性质</b>　示意，非实测</div>
+    </div>
+  </header>
+
+  <div class="lead">
+    <b>一眼看懂：</b>以<b>艺龙瑞云酒店（天使城店）</b>为 C 位，<b>胖东来天使城店</b>就在同一综合体（负一层），出门即达，是第一便利点。
+    老城核心圈（春秋楼、曹魏古城、引龙街）在<b>西边约 4—5 km</b>，是夜景主力；文峰广场/文峰塔在<b>更西边</b>；
+    许都公园、叶婆手作在<b>北—东边</b>；支干烧麦油茶在<b>北边回民街</b>。
+    住这里，第一天先冲胖东来，再按"老城 → 城西 → 城东"分天逛，最省脚力。
+  </div>
+
+  <!-- 01 地图 -->
+  <div class="block-title"><span class="no">01</span>地理位置图（上北下南 · 红=酒店/胖东来，蓝=景点，橙=吃，紫=车站）</div>
+  <div class="map-scroll">
+  <div class="map" id="map">
+    <svg class="roads" viewBox="0 0 1200 720" preserveAspectRatio="none" aria-hidden="true">
+      <!-- 护城河：绕老城（西侧） -->
+      <rect x="250" y="300" width="270" height="280" rx="110" fill="rgba(63,127,181,.12)" stroke="#3f7fb5" stroke-width="7"/>
+      <text x="385" y="290" font-size="14" fill="#3f7fb5" font-weight="700" text-anchor="middle">护 城 河（绕老城）</text>
+
+      <g stroke="#f4b8d0" stroke-width="4" fill="none">
+        <path d="M110 40 V680"/>
+        <path d="M200 40 V680"/>
+        <path d="M370 40 V680"/>
+        <path d="M560 40 V680"/>
+        <path d="M700 40 V680"/>
+        <path d="M820 40 V680"/>
+        <path d="M90 130 H1120"/>
+        <path d="M90 190 H1120"/>
+        <path d="M90 360 H1120"/>
+        <path d="M90 560 H1120"/>
+      </g>
+      <g font-size="12" fill="#b06f88">
+        <text x="102" y="70" transform="rotate(90 102 70)">文峰路</text>
+        <text x="192" y="70" transform="rotate(90 192 70)">前进路</text>
+        <text x="362" y="70" transform="rotate(90 362 70)">南大街 / 北大街</text>
+        <text x="552" y="70" transform="rotate(90 552 70)">许都路</text>
+        <text x="692" y="70" transform="rotate(90 692 70)">八龙路</text>
+        <text x="812" y="70" transform="rotate(90 812 70)">许州路</text>
+        <text x="150" y="122">天宝路</text>
+        <text x="150" y="182">建安大道</text>
+        <text x="150" y="352">莲城大道</text>
+        <text x="150" y="552">莲城大道 / 建设路方向</text>
+      </g>
+
+      <!-- 天使城 C 位底圈 -->
+      <circle cx="585" cy="300" r="46" fill="none" stroke="#e60033" stroke-width="2" stroke-dasharray="6 6"/>
+      <text x="585" y="248" font-size="12" fill="#e60033" font-weight="700" text-anchor="middle">天使城（建安大道 × 八龙路）</text>
+
+      <!-- 码头 -->
+      <circle cx="430" cy="640" r="9" fill="#3f7fb5"/>
+      <text x="448" y="644" font-size="12" fill="#3f7fb5" font-weight="700">春秋东码头（水上公交）</text>
+    </svg>
+
+    <!-- 红：酒店 C 位 + 胖东来 -->
+    <div class="pin red centre" style="left:48.5%;top:42%"><span class="n">★</span><span class="t">艺龙瑞云酒店</span><span class="d">天使城店 · 你的 C 位 · 建安大道×八龙路</span></div>
+    <div class="crown" style="left:48.5%;top:34%">C 位 · 酒店</div>
+    <div class="pin red" style="left:58%;top:47%"><span class="n">★</span><span class="t">胖东来天使城店</span><span class="d">天使城负一层 · 出门即达</span></div>
+    <div class="crown second" style="left:58%;top:39%">第二焦点</div>
+
+    <!-- 蓝：景点 -->
+    <div class="pin blue" style="left:32%;top:47%"><span class="n">1</span><span class="t">春秋楼</span><span class="d">紧邻曹魏古城</span></div>
+    <div class="pin blue" style="left:32%;top:59%"><span class="n">2</span><span class="t">曹魏古城</span><span class="d">晚上好看 · 不夜城</span></div>
+    <div class="pin blue" style="left:12%;top:30%"><span class="n">3</span><span class="t">文峰塔</span><span class="d">文峰北路 510 号</span></div>
+    <div class="pin blue" style="left:17%;top:39%"><span class="n">4</span><span class="t">文峰广场</span><span class="d">文峰路 × 莲城大道</span></div>
+    <div class="pin blue" style="left:44%;top:25%"><span class="n">5</span><span class="t">许都公园</span><span class="d">建安大道南 · 清潩河旁</span></div>
+
+    <!-- 橙：吃 / 喝 -->
+    <div class="pin orange" style="left:39%;top:54%"><span class="n">6</span><span class="t">引龙街</span><span class="d">小吃多 · 豌豆糕点在这</span></div>
+    <div class="pin orange" style="left:17%;top:55%"><span class="n">7</span><span class="t">葛兄弟地锅鸡</span><span class="d">前进路 260 号总店</span></div>
+    <div class="pin orange" style="left:34%;top:18%"><span class="n">8</span><span class="t">支干烧麦油茶</span><span class="d">回民街 · 40 年老店</span></div>
+    <div class="pin orange" style="left:47%;top:58%"><span class="n">9</span><span class="t">滋香唐酸笋鱼</span><span class="d">市后街 365 号</span></div>
+    <div class="pin orange" style="left:43%;top:65%"><span class="n">10</span><span class="t">小红菜馍店</span><span class="d">安和街 16 号 · 天使城也有店</span></div>
+    <div class="pin orange" style="left:53%;top:63%"><span class="n">11</span><span class="t">喜德砂锅</span><span class="d">许都广场店 / 察院西街店</span></div>
+    <div class="pin orange" style="left:63%;top:32%"><span class="n">12</span><span class="t">叶婆手作</span><span class="d">东城区 · 手作饮品（奶茶）</span></div>
+
+    <!-- 紫：车站 -->
+    <div class="pin station" style="left:76%;top:19%"><span class="n">13</span><span class="t">许昌东站</span><span class="d">天宝路 × 许州路 · 京广高铁</span></div>
+    <div class="pin station" style="left:88%;top:12%"><span class="n">14</span><span class="t">许昌北站</span><span class="d">建安区 · 新元大道 × 中原路 · 郑阜高铁</span></div>
+
+    <div class="compass"><span class="ar">↑</span>N</div>
+    <div class="scale-note">示意图 · 非实测距离</div>
+  </div>
+  </div>
+  <div class="map-hint">← 左右滑动看全图 →</div>
+
+  <!-- 02 片区 -->
+  <div class="block-title"><span class="no">02</span>按片区分组（从酒店出发怎么串）</div>
+  <div class="zones">
+    <div class="zone">
+      <h3><span class="dot"></span>出发点 · 天使城（C 位）</h3>
+      <ul>
+        <li>艺龙瑞云酒店（天使城店）</li>
+        <li>胖东来天使城店（负一层）</li>
+        <li>叶婆手作（奶茶）</li>
+        <li>小红菜馍（天使城也有店）</li>
+      </ul>
+      <div class="dist">住这里，第一天先逛胖东来；奶茶、菜馍都在同一片，不用打车。</div>
+    </div>
+    <div class="zone">
+      <h3><span class="dot b"></span>老城核心圈 · 西边约 4—5 km</h3>
+      <ul>
+        <li>春秋楼 <span class="dist">（#1）</span></li>
+        <li>曹魏古城 / 不夜城 <span class="dist">（#2）</span></li>
+        <li>引龙街 · 豌豆糕点 <span class="dist">（#6）</span></li>
+        <li>喜德砂锅（察院西街店）<span class="dist">（#11）</span></li>
+        <li>春秋东码头 · 护城河游船 <span class="dist">（南边）</span></li>
+      </ul>
+      <div class="dist">夜景主力。三点贴在一起，白天逛完等亮灯，晚上接着夜游。</div>
+    </div>
+    <div class="zone">
+      <h3><span class="dot b"></span>城西圈 · 更远一点</h3>
+      <ul>
+        <li>文峰广场 <span class="dist">（#4）</span></li>
+        <li>文峰塔 <span class="dist">（#3）</span></li>
+        <li>葛兄弟地锅鸡 <span class="dist">（#7 · 前进路）</span></li>
+      </ul>
+      <div class="dist">"逛广场 + 吃地锅鸡"半天，和核心圈分两趟更轻松。</div>
+    </div>
+    <div class="zone">
+      <h3><span class="dot o"></span>城东 / 中城东 · 许都一带</h3>
+      <ul>
+        <li>许都公园 <span class="dist">（#5）</span></li>
+        <li>滋香唐酸笋鱼 <span class="dist">（#9 · 市后街）</span></li>
+        <li>喜德砂锅（许都广场店）<span class="dist">（#11）</span></li>
+        <li>小红菜馍（安和街）<span class="dist">（#10）</span></li>
+      </ul>
+      <div class="dist">许都广场周边吃的密集，适合和公园安排在同一天。</div>
+    </div>
+    <div class="zone">
+      <h3><span class="dot o"></span>城北单点</h3>
+      <ul>
+        <li>支干烧麦油茶 <span class="dist">（#8 · 回民街）</span></li>
+      </ul>
+      <div class="dist">离其他点较远，当"早餐/专门跑一趟"，别塞进主线。</div>
+    </div>
+    <div class="zone">
+      <h3><span class="dot"></span>动线建议</h3>
+      <ul>
+        <li>到达/返程：许昌东站（京广高铁）离天使城最近；许昌北站（郑阜高铁）在更东边建安区</li>
+        <li>DAY1：胖东来 → 叶婆手作 → 许都公园 → 滋香唐 / 喜德砂锅</li>
+        <li>DAY1 晚：打车去老城核心圈 → 春秋楼 → 引龙街 → 曹魏古城亮灯</li>
+        <li>DAY2：文峰广场 → 文峰塔 → 葛兄弟地锅鸡</li>
+        <li>机动：支干烧麦（早餐）· 护城河游船（先确认冬季航次）</li>
+      </ul>
+      <div class="dist">以酒店为圆心，一天只走一个方向，避免来回穿城。</div>
+    </div>
+  </div>
+
+  <div class="love">
+    <span class="line"><span class="heart">❤</span>宝宝跟着我要开心哟，要露出你的大白牙<span class="heart">❤</span></span>
+    <span class="sub">—— 两个人的许昌 ——</span>
+  </div>
+
+</div>
+</body>
+</html>
